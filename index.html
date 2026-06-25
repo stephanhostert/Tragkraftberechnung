@@ -1,10 +1,26 @@
 <!DOCTYPE html>
+<!--
+  ============================================================================
+  TRAGKRAFT-RECHNER · STEFFEN HOLZBAU BALLONTEAM
+  ----------------------------------------------------------------------------
+  Webbasierte App zur Berechnung der Tragfähigkeit eines Heißluftballons
+  über verschiedene Höhenstufen. Vollständig offline lauffähig: keine
+  externen Skripte, Bibliotheken oder Schriften erforderlich.
+
+  © Stephan Hostert
+  ============================================================================
+-->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Tragkraft-Rechner · Steffen Holzbau Ballonteam</title>
 <style>
+  /* ============================================================
+     FARB- UND SCHRIFT-VARIABLEN
+     Zentrale Definition aller Marken-Farben (Steffen-Holzbau:
+     Blau #00a6e2 und Taupe #898a7c), Hintergründe und Schriften.
+     ============================================================ */
   :root{
     --bg:#f3efe7;
     --surface:#ffffff;
@@ -45,7 +61,8 @@
   .wordmark{display:flex;align-items:center;gap:12px;}
   .wm-logo{
     width:42px;height:42px;flex:none;border-radius:7px;
-    object-fit:cover;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.14);
+    object-fit:contain;display:block;background:#fff;padding:3px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.14);
   }
   .wm-text{line-height:1.05;}
   .wm-name{font-weight:800;font-size:1.04rem;letter-spacing:.13em;}
@@ -120,6 +137,17 @@
     padding:7px 0;transition:.14s;
   }
   .seg button.on{color:#fff;background:var(--brand);border-color:var(--brand);font-weight:600;}
+  .sum-row{
+    font-family:var(--mono);font-size:1rem;font-weight:600;color:var(--brand-dark);
+    background:var(--brand-soft);border:1px solid #b9def0;border-radius:6px;
+    padding:9px 12px;display:flex;justify-content:space-between;align-items:center;
+  }
+  .sum-row::after{content:"= Startgewicht";font-family:var(--sans);font-weight:500;font-size:.74rem;color:var(--ink-faint);letter-spacing:.02em;}
+  .expr-hint{
+    font-family:var(--mono);font-size:.78rem;color:var(--brand-dark);
+    margin-top:5px;padding-left:2px;min-height:1em;
+  }
+  .expr-hint:empty{display:none;}
 
   /* ---- Statusbox ---- */
   .status{
@@ -263,7 +291,7 @@
 <div class="topbar">
   <div class="topbar-in">
     <div class="wordmark">
-      <img class="wm-logo" alt="Steffen Holzbau" src="data:image/jpeg;base64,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">
+      <img class="wm-logo" alt="Steffen Holzbau" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAAQs0lEQVR42u2d2Xdcx3HGv6ruu8wAQxAgwA0kQXETxUUibcdyJMexZDuRdeyItmzJinxOzklOHpNz8prX/C3OdvKW5cl2HMdZHEUiCQIgwQ0kQWIldszMXbqq8jCgxNgSRNGmQVBTLwAG905f/Ka6+6uq7gaZGdr20ea1bLYprAfovem5NoX1AJ35aaNNYT1Ad1BpU1gPEJOBAADvD9Z075uPeuVjL/gVX3lEb/sQz2/wSvyLFwEP+spD3LKBb/sQDRE8KbX70XpdzIgewvEely7wqLswwcO1ddC6HkTi2xTWBaSuTWHdUIPbsdh6xm0EbUBtQG1AbUBtQG1AbUBtQG1rA2oDagNqA2oDagNqA2oDekKMiAAiItDDV242W0KaFGuFztaqFCYjIwYTDNAAR4CRKoghJcEgZQJoVC3BMEKrikMGGJmBxADAkeH93KoyGwykINtcHmSAghQQQAnKZmwEEIjJOec8DOQYHq5Y7W4uvLAtOnOo5zgv+fosEyKA1IhdiywZyECQFnI29WpOGeoAByLwpippkBFLJBGZJygoGKsZC1HhgzohtcS5agCsmDvomt89su2r+3q7utKz2/EPN1b+885skziOUpgXcAAbO9aUjSTKjKUEYAQCDDCCMosn/PWtzTSqqDOmtZHTFGpEwWvpTQlxibS0oitffHV3x/eO9hyprqaUSWCHrgnv/22+/rcj0xdWHOKaY1MrFA7aRUjMLYNLEEAAMdRDmIUiwWYCREZszGqBzbyCAYUv2RsX3ikVUbF4KtK3j+58uT+t2YzJMrN3RcWVqaWhHlfHiu4fXJr456nFOV8hSqggZYJzUQlAhaHOWkVVUiZlp87h9b/YNIAAQiAIM6kZHANExAAoC3to+fV9+LPnBr7cWdaKu97z8qpAkw6OV5dmy2a+LU62ytLn9nYPdKWNxdW5lSInh5RhZRQSQmLwEMcgNgXUiMTxZgIEVvNBQV7jWBJRRkzmVqr5zNe3Vv/88La39rs+XvVWWkmXh8YuXhzr7u3dUotvjpwfGRyyNKr1bqlqdty7L+zo2VrBTH1+oRGYauJZCOoTsCMyViWoOoPjTTfNG3yspYs4cdqw5bv70vr3Tu58bVfPbllhqRv85Mz80PDInTs304rz/pBFHUuery/fmHzn7r6JEyef+62uLdiNxT8ZqDzfd+AHI3d/ODMzlzikneSclaQCY5Ap4DaZDiJzHKomIlFWL+d2avNrfbU/OnboYNo0uZ2lUbMZjQ1duD5yoShX4AInNaGQwRouCXHViEYvD87enTn+7LN79+5LWI9E5V++MPD82M2/uTEzurq64guKthqZQVufhenmEooGiHNefD5zuse/fqD/5d4tO/IVnzeCj8ZGJ0aHR6dnr3mfxRGJJJx1RGVnh6YdGnzhg8aVDlpenn3nP3880d9//NnnurfviFYXzgx0H961518uTv3r+PJYthg6akZESjA225AuRgoygGEMJWfGZgCUyMAwY2IQC8wcAQooqzIrtKyWK7u1+cozfa8M9B5EXsmmvOe55bnh4cHbN8c1SBI5+ESVNEQu9qRGKk7FmXnHIZTsHZvcuX1zZm764OEjx4+fTMrlp7nef6L7Czt7/unK7E9mp2crVUqqVLqInN8YTzCAGGAQlBSmZDBiJXhlNgSokcFApKbiTagIldD4Sp977eTRk13oac5UVAvo+UtjQxeHGvWFOGJ1EcxDPIGUVDhXlwuLsFdSQ9GKyQI58r4obejCyOTEzLPPHd+7b3dc5l/q6T36+YFT44t/d+XmpSwrfK1k2gBALJ6NlKDO4MwoCBQAiGEmEgUV+JzIWAAhZxbnqwNx9I3njnxzf6VHVuL6TMzh9szkuxdHr9+eTLyPkkSCEOzjdMLaBa39Bc65mZnpn/5k8dBTJ5559nilsrKbszf2dRzfduDvr9z+4d25Gde1AYAIzMpgVRWQAPd6nBIMRoQIQCAroN4Cd5F99dDO1/dvOZXm8epC4spGfe7claGh62NLuUVJ6sxiESj0k0SWRFSWZZImUtjlodHlmdkjx/buOdwf0cKpWte+Uwc+M9H4x/GZDQAkDCWQmTdFUAIrHEBkbICkJZxzeU2L3FPjdB9//8DOl2roxaSVDSF39dq1S5cGZ+fnLEpTF2suCSEqShf5uhk9WGaDiETEO6+qkeNKIlML4+PnxnfMbv/8sdP9XZVEls7s7Tmx1W/EGMRmZKbignpjU0ccq2OVkh05cSIief0A8rcO73x1INnjFiibB9PiYv3nwxcmJ25LnlfiWllKTEQgp6VzVGpJPn7QUdCMmZlZRIRkxTVCZ1Qa7lyf/tnNn506euLgkac7OT+Z0IbMYgYnMDVSgQvOKzlAUIVa09XDDs2/2O/fOrL7+QqqzYWcQ9N3ZFr8x/++c2tyJvZR4joRyCuTg1IIrDkrGdMnXCynqkQkZFkcRwVqwo7iZpn/7OzPx+9OnDx5vNa7EWNQK6vT6msCGBNg3gfJZ+Ow9Jkt6bef2vvSjrRfl7goV8kvLJW1rprzVLKk5FOKTGEiIDMyIQ3OCue8cCIP59CcFj4SRCrKQSK1ajQ8OXZrcfaZQ09vBCAlKEBkBBCBlULpl+YOu9WvHNrxrf1dh2JIc1FjP7e4Mjh4vsjy3/nii459JEmkQloWpubBDmZCZl4dqaf3wX9iQIjFAlPmjUBOKS+Fq5WmyMi5C48OENGa4Llvdr2nExmsxGA2Vg6N6urKl7ZV3zp+6LNbuatYRJ7DhZFLQ8MXBpcX53fv2cdeqNQ4KKwIpOrYHMTEwbyyEyJ1yla6hwEkZEVcshErGbwYIqU0NzL1aewfFR31BCMIQQAotxKjBoLXYOIsjcBKxeJxl715vPe1/b19YZ6yhjLPzM0NDp2/eeumY0RxQiBTkHfBucDOsWMQxAyODEpkDKLyobdUEMBG1EpUmzDd+xxJc9VHBEiN60YE80BExmRsULPAZOYiNfXZYh+Wfm/3ljMH9xzttKiYsZTrS83RK1dGLl3M8yz2HmQiChCvJdmhxA5MZgARCPeyoyD71ebV+yaQllvdc/pHA4gAR1B1GgxQ9mZAgHepkIQyr+XLL2yh7xze++KuuIrlIpTi3eDVm1cuDC8vzDJpFEVEZCZmaz10o7bcPCIPcpAarOmwQqiXFClXyVc0lFxfHvDh9WO93zzYOxAWonxKK7SwUj//7tDU2DirRI6MHWAhBOfWfGQD7VEAMlJ2ZaxOCm/MIAAsFhZrxdJLO2pvHu0/3RWomCDSEOjquWuDo5cWVhc6I+c1D+LBsZkyMxHMjJ44QEQQdvMEJmwRMiC4on4iKt44uf3lvZ09Mlm1hnJl8vbCteFr0+PjSvmWxAWEwjsib7o2xph9sFnriQKkHApfZ+5AmXK92RfVX93b8eaevmeratlsSLOF1YUbg8M3RidW8tKn5hFYxJNv+sSpMQLR47LN79F0MYBAKstJPvtiZ/LHT/e/0IMqLUjeJItvD0+fG3n37txSWunwFSiynAWOXfCVwikHfZzKvQ8N6P69gf9fCRKbWdygval841j3G09tO1g2orzRcCZRZf7u7Dv/9T9aamdnNUNGqpExQiJMyqqoG9wvScvHFxCDGBBYKzporRtgrP0NgCnYYIGIzMAEZ4qs2Q358s7amSP7T1UbW4vZkmU6y/OG9O/qU8sLX8SclmXTs8KxBJdoFAWUUZ7FhZPYPU5b2NYFRAyKYEYonYkBSs7ggVZtH7ACFpgV5uAcFVlH4+7p7uS1Z/Z8pTvvomkLAudvjt0aHBzcurVnYN/LbDGRyykDMRBDjIgKVxLDwHFIYa2QqlUGZpjC+N4yHX3cAAVQgKlTkMUGD3JgBXLizIwpTpCLaWTskWc9kn376f7vPtO9xy1VGnVmWq3X/3tw8MbYWKPR6O3tJUIIASD7YMUOfTBu3fdlc3gQizgrhKPACcEbtSR4ScidipAiMPsOCWU1LPxul719cPtndySU341hCly/cnXk4sX5ubkkSaMoMrNW/gWbytYD5FVjoUaUwKXmDNYkbZIJkAq2eOVATSmmjlXC2wO9r/RXdrq6NmfjuPPGzYnR0aGJ2+MGRJEjslYSj4iYWUU3EaX1AInzObyaAwhBGEZixF4QG6dlsbQ9m/rGwa1vHO457DMOcxInq6vh+jv/Pn7t2mKZs/e0pve0VUVQVSIQk260Pv41ASInnomMNYMYKIUlUEk0c7pwpNb40+cHvlarduZzRRTyJB4buzPy7nv1hYmYxcepmq2tciMASoTWZIfWupUnABAU5JlDw4VcXSVQzBQl2fwRnvvawa3fObC7L8obNlWtIJ+6e/7i5cu3xoNoklZWNYvMCC02/EuRPjY0Pv/1ASIYlbmZWOTBgfO5bsm/tDN988ihz9VCJWs6DY7qQ6Nnrw1fbsyjkmyte8s5c2Ywu6f3FLSJ19L6jxbKBCemYq6qweLl+dNbwneP9b3U37E1W66WJcW4fXt8+OyFyZlpjiNsQREWUo6sMEZiJLp53GQ9QAQx5pYwowAWU04sckBukQHC9dk9ZePrB7edOTaw369WGpOxUZ6V50fOXroyajnHcTVQCFo4Tya5R2IGIfogEPlA3dhjpXEeCJC1xggTgIgjJg8R06CRR1l0ZYuf747eOPzUC71JLZ93UoqxEk9M3b44fJkidgkHawIUGZuwwReEVoL3IxzTsKk8ywMVksJrEGfKpGQ+Dmljxa/qwYT+4MCuLx/e1a/N2upCGtHVW+NRZ8f2Xf05wHFEEFsbaz7kgJknwzwAp0TwZgouQXnIZauUZ/rTN47u3F/1STbb7UJZLr83OHTu8qXTv/1C787+1vz0Pp0n2DxZFlzE6jykLJUlnOgM339u2yv9PZXmcqRN58urE+Pnzp2dmlsolKM4ZUNqSkHMPfmnV3kjc2jCcdks9yX66kDyrcM79yfiGrNpTHcX7o6MDN4YG8uDxNWq5aoisWkUSibIE+8/gPfMGvK0WHppz5Zv7+95sSuuZqsuSGmN4XOXrl0bW1iaN0dJlIrAGXuzqFWhwqfCPJaWDtXsD5/v//2+sCef9/WEo+rExPjgxZ/PTEz5EHfEkQKhVG8kQmwQQukgjE8DI//2/s4zJ/tOuLmuMoO5ZqgPD703PDqSZcvVKLGYhEQ1EDODYEYGIS7YKRE+BQfl+r86UQaZdSHOQzxx5+r5kbNTs9NxksRJtQTEqSEA6swcSNfqvyTkDRtekvmNAIot907n5meHBi+M3xoLFtKkYmslb2MVAgOt6YqVVEkBdab06TjayzfFRkcGR4aHsyxnZu/8vROmDWhtV8O9iJzQWmYJkNmnooMB/sc/+tHk5KT3kfeeiFQVbbvPeHp6Ok3TVg60TedDAHnvQwgARGTTZdR/E4BaI04rnd4+3/5DALXotNGsB6htbUBtQG1AbUBtQJs01HgwcUitSKxlLWXw4Kry/hvXbsXH3k33GvmgoV/48cFapE9044cAyvP8o3/7fhmLW62GICEEMwsh5HluD5buIHCe52VZmKlqyPNcTT76ad+vCxERhTIURdFaN1MURZ7nqvKxqo1AIhpFXjWYaVmWrad9CLlH09OT6wL6wIMAmFlnZ2eSJFmWNRqf4H/emFmSJJ2dnWVZrqysrH/t/Y2aWRRFnZ2dAK2urpRl+cCOYMzc2Vnz3jcajWaz+XAe1NbQH2P/B3jtd5lVawq5AAAAAElFTkSuQmCC">
       <div class="wm-text">
         <div class="wm-name">STEFFEN <span>HOLZBAU</span></div>
         <div class="wm-tag">BALLONTEAM</div>
@@ -278,9 +306,6 @@
   <div class="hero">
     <div class="kicker">Ballonteam · Tragkraftberechnung</div>
     <h1>Tragkraft eines Heißluftballons</h1>
-    <p class="sub">Berechnung der Tragfähigkeit über die Höhe — nach der Methode der
-      <a href="https://www.jurkat.de/index.php/fuer-piloten/tragkraftberechnung-ballon.html" target="_blank" rel="noopener">Tragkraftberechnung von jurkat.de</a>
-      (Berechnungsgrundlage Dr. Manfred Reiber). Funktioniert komplett offline.</p>
   </div>
 
   <div class="grid">
@@ -295,21 +320,34 @@
           <legend>Ballon</legend>
           <div class="field">
             <label>Hüllenvolumen</label>
-            <div class="seg" id="volUnit">
-              <button data-u="m3" class="on">m³</button>
-              <button data-u="ft3">ft³</button>
+            <div class="seg" id="volPreset">
+              <button data-v="3400" class="on">3400 m³</button>
+              <button data-v="4000">4000 m³</button>
+              <button data-v="custom">individuell</button>
             </div>
             <div class="input-row">
               <input type="number" id="volume" value="3400" min="1" step="50">
-              <span class="unit" id="volUnitLbl">m³</span>
+              <span class="unit">m³</span>
             </div>
           </div>
           <div class="field">
-            <label>Startgewicht gesamt <span class="hint">(Hülle + Korb + Brenner + Gas + Besatzung)</span></label>
+            <label>Grundgewicht <span class="hint">(Hülle, Korb, Brenner, Gas, Pilot)</span></label>
             <div class="input-row">
-              <input type="number" id="weight" value="900" min="1" step="10">
+              <input type="number" id="baseWeight" value="500" min="0" step="10">
               <span class="unit">kg</span>
             </div>
+          </div>
+          <div class="field">
+            <label>Passagiere <span class="hint">— z. B. 100+150+90</span></label>
+            <div class="input-row">
+              <input type="text" id="payload" inputmode="tel" autocomplete="off" value="400">
+              <span class="unit">kg</span>
+            </div>
+            <div class="expr-hint" id="payloadHint"></div>
+          </div>
+          <div class="field">
+            <label>Startgewicht <span class="hint">(Grundgewicht + Passagiere)</span></label>
+            <div class="sum-row" id="weightSum">— kg</div>
           </div>
         </fieldset>
 
@@ -357,7 +395,7 @@
           <div class="field">
             <label>Schrittweite der Höhenstufen</label>
             <div class="input-row">
-              <input type="number" id="stepSize" value="250" step="50" min="50">
+              <input type="number" id="stepSize" value="500" step="50" min="50">
               <span class="unit">m</span>
             </div>
           </div>
@@ -459,7 +497,8 @@
         <b>STEFFEN HOLZBAU · BALLONTEAM</b> — Tragkraft-Rechner<br>
         Eigenständige Datei, funktioniert ohne Internet · Methode angelehnt an die
         Tragkraftberechnung von jurkat.de · Werte beruhen auf der Standardatmosphäre und
-        ersetzen keine flugbetriebliche Berechnung; Inversionen werden nur näherungsweise erfasst.
+        ersetzen keine flugbetriebliche Berechnung; Inversionen werden nur näherungsweise erfasst.<br>
+        <span style="display:inline-block;margin-top:8px">© Stephan Hostert</span>
       </footer>
     </div>
   </div>
@@ -467,185 +506,451 @@
 
 <script>
 "use strict";
-var Rs=287.05, g=9.81, Cw=0.5, REF_VOL=3600, REF_AREA=290;
-var volUnit='m3';
-function $(id){return document.getElementById(id);}
-function nf(v,d){d=d||0;return Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});}
 
+/* ==========================================================================
+   TRAGKRAFT-RECHNER · KERN-LOGIK
+   --------------------------------------------------------------------------
+   Die App rechnet bei jeder Änderung der Eingabefelder neu. Der Ablauf:
+
+        readInputs()  →  liest die Felder aus, gibt ein Objekt zurück
+            ↓
+        calc(inp)     →  rechnet die Tragfähigkeit für jede Höhenstufe
+            ↓
+        render()      →  schreibt Status, Tabelle und Diagramm in die Seite
+
+   Es gibt keine externen Bibliotheken; das Diagramm wird selbst als SVG
+   gezeichnet, damit die Datei auch offline funktioniert.
+   © Stephan Hostert
+   ========================================================================== */
+
+
+/* ---- Physikalische Konstanten -------------------------------------------- */
+
+var Rs       = 287.05;   // spezifische Gaskonstante trockene Luft [J/(kg·K)]
+var g        = 9.81;     // Erdbeschleunigung [m/s²]
+var Cw       = 0.5;      // Widerstandsbeiwert (Annahme einer halbkugelförmigen Hülle)
+var REF_VOL  = 3600;     // Referenz-Hüllenvolumen [m³] für die Querschnittsfläche
+var REF_AREA = 290;      // Querschnittsfläche bei Referenzvolumen [m²]
+                         // Andere Volumen werden mit V^(2/3) skaliert.
+
+
+/* ---- Kleine Hilfsfunktionen ---------------------------------------------- */
+
+// Kürzel für document.getElementById, das die Funktion deutlich lesbarer macht.
+function $(id){ return document.getElementById(id); }
+
+// Formatiert eine Zahl deutsch (Tausender-Punkt, Komma als Dezimaltrenner).
+// d = Anzahl Nachkommastellen, Standard 0.
+function nf(v, d){
+  d = d || 0;
+  return Number(v).toLocaleString('de-DE', {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d
+  });
+}
+
+/**
+ * Wertet eine Eingabe wie "100+150+90" aus und liefert die Summe (340).
+ * Erlaubt sind:
+ *   - einfache Zahlen           "400"           →  400
+ *   - mehrere mit + getrennt    "100+150+90"    →  340
+ *   - Leerzeichen dazwischen    "100 + 150"     →  250
+ *   - Komma oder Punkt als
+ *     Dezimaltrenner            "120,5+79,5"    →  200
+ * Ungültige Teile werden ignoriert (kein eval() — bewusst).
+ */
+function parseExpr(s){
+  s = String(s || '').replace(/,/g, '.').replace(/\s+/g, '');
+  if(!s) return 0;
+  var parts = s.split('+');
+  var sum = 0;
+  for(var i = 0; i < parts.length; i++){
+    var v = parseFloat(parts[i]);
+    if(!isNaN(v)) sum += v;
+  }
+  return sum;
+}
+
+
+/* ---- Eingaben einlesen --------------------------------------------------- */
+
+/**
+ * Liest sämtliche Eingabefelder aus dem Formular und gibt sie als Objekt
+ * zurück. Das Startgewicht wird als Summe aus Grundgewicht + Passagieren
+ * berechnet (die Passagiere können auch ein Ausdruck wie "100+150+90" sein).
+ */
 function readInputs(){
-  var vol=parseFloat($('volume').value)||0;
-  if(volUnit==='ft3') vol*=0.0283168; // ft³ → m³
+  var base = parseFloat($('baseWeight').value) || 0;
+  var pay  = parseExpr($('payload').value);
+
   return {
-    volume:vol,
-    weight:parseFloat($('weight').value)||0,
-    tempGround:parseFloat($('tempGround').value)||0,
-    pressure:parseFloat($('pressure').value)||0,
-    startAlt:parseFloat($('startAlt').value)||0,
-    gradient:parseFloat($('gradient').value)||0.65,
-    maxHull:parseFloat($('maxHull').value)||0,
-    stepSize:parseFloat($('stepSize').value)||250,
-    steps:Math.min(40,Math.max(1,parseInt($('steps').value,10)||8))
+    volume    : parseFloat($('volume').value)     || 0,    // Hüllenvolumen [m³]
+    baseWeight: base,                                       // Grundgewicht [kg]
+    payload   : pay,                                        // Passagiere   [kg]
+    weight    : base + pay,                                 // Startgewicht [kg]
+    tempGround: parseFloat($('tempGround').value) || 0,    // Bodentemperatur [°C]
+    pressure  : parseFloat($('pressure').value)   || 0,    // QNH [hPa]
+    startAlt  : parseFloat($('startAlt').value)   || 0,    // Starthöhe über NN [m]
+    gradient  : parseFloat($('gradient').value)   || 0.65, // Temperaturgradient [°C/100m]
+    maxHull   : parseFloat($('maxHull').value)    || 0,    // max. Hüllentemperatur [°C]
+    stepSize  : parseFloat($('stepSize').value)   || 500,  // Schrittweite Höhenstufen [m]
+    steps     : Math.min(40, Math.max(1, parseInt($('steps').value, 10) || 8))
   };
 }
 
+
+/* ---- Kernberechnung ------------------------------------------------------ */
+
+/**
+ * Berechnet für jede Höhenstufe die wichtigen Größen:
+ *   p       Luftdruck [hPa]
+ *   TL      Lufttemperatur [°C]
+ *   rhoL    Luftdichte [kg/m³]
+ *   THLeq   benötigte Hüllentemperatur bei ±0 Steigen [°C]
+ *   tragf   Tragfähigkeit bei max. Hüllentemperatur [kg]
+ *   reserve Tragfähigkeit − Startgewicht [kg] (positiv = nicht überladen)
+ *   vmax    theoretisches max. Steigen aus Kräftegleichgewicht [m/s]
+ *
+ * Grundlage:
+ *   - Druck mit der internationalen Höhenformel:
+ *       p(h) = p₀ · (1 − a·Δh/T₀)^( g / (Rs·a) )
+ *   - Luftdichte aus idealem Gasgesetz:  ρ = p / (Rs · T)
+ *   - Tragfähigkeit aus Dichtedifferenz: F = V · (ρ_Luft − ρ_HL)
+ */
 function calc(inp){
-  var a=inp.gradient/100;          // K pro m
-  var p0=inp.pressure*100;         // Pa am Startplatz
-  var T0=inp.tempGround+273.15;    // K am Startplatz
-  var expo=a>0 ? g/(Rs*a) : 0;
-  var AB=REF_AREA*Math.pow(inp.volume/REF_VOL,2/3);
-  var THLmaxK=inp.maxHull+273.15;
-  var rows=[];
-  for(var i=0;i<=inp.steps;i++){
-    var dh=i*inp.stepSize;
-    var alt=inp.startAlt+dh;
-    var p,TLk;
-    if(a>0 && a*dh<T0){ p=p0*Math.pow(1-a*dh/T0,expo); TLk=T0-a*dh; }
-    else { p=p0; TLk=T0; }
-    var rhoL=p/(Rs*TLk);
-    var rhoHLeq=rhoL-inp.weight/inp.volume;
-    var THLeq=rhoHLeq>0 ? p/(Rs*rhoHLeq)-273.15 : null;
-    var rhoHLmax=p/(Rs*THLmaxK);
-    var tragf=inp.volume*(rhoL-rhoHLmax);
-    var reserve=tragf-inp.weight;
-    var vmax=reserve>0 ? Math.sqrt(2*reserve*g/(Cw*rhoL*AB)) : 0;
-    rows.push({alt:alt,p:p/100,TL:TLk-273.15,rhoL:rhoL,THLeq:THLeq,tragf:tragf,reserve:reserve,vmax:vmax});
+  var a       = inp.gradient / 100;            // Temperaturgradient → K pro m
+  var p0      = inp.pressure * 100;            // QNH in Pascal (1 hPa = 100 Pa)
+  var T0      = inp.tempGround + 273.15;       // Bodentemperatur in Kelvin
+  var expo    = a > 0 ? g / (Rs * a) : 0;      // Exponent der Höhenformel
+  var AB      = REF_AREA * Math.pow(inp.volume / REF_VOL, 2/3); // Ballonquerschnitt [m²]
+  var THLmaxK = inp.maxHull + 273.15;          // max. Hüllentemperatur in Kelvin
+
+  var rows = [];
+
+  for(var i = 0; i <= inp.steps; i++){
+    var dh  = i * inp.stepSize;                // Höhe über Startplatz [m]
+    var alt = inp.startAlt + dh;               // tatsächliche Höhe über NN [m]
+
+    // Druck und Lufttemperatur in dieser Höhe.
+    // Bei Gradient = 0 oder negativer Temperatur fallen wir auf konstante Werte zurück.
+    var p, TLk;
+    if(a > 0 && a * dh < T0){
+      p   = p0 * Math.pow(1 - a * dh / T0, expo);
+      TLk = T0 - a * dh;
+    } else {
+      p   = p0;
+      TLk = T0;
+    }
+
+    // Luftdichte aus dem idealen Gasgesetz.
+    var rhoL = p / (Rs * TLk);
+
+    // Welche Heißluftdichte würde GENAU das Startgewicht tragen?
+    // Daraus die zugehörige Hüllentemperatur — der Wert bei ±0 Steigen.
+    var rhoHLeq = rhoL - inp.weight / inp.volume;
+    var THLeq   = rhoHLeq > 0 ? p / (Rs * rhoHLeq) - 273.15 : null;
+
+    // Tragfähigkeit bei MAXIMALER Hüllentemperatur.
+    var rhoHLmax = p / (Rs * THLmaxK);
+    var tragf    = inp.volume * (rhoL - rhoHLmax);
+    var reserve  = tragf - inp.weight;
+
+    // Maximale Steiggeschwindigkeit aus Kräftegleichgewicht
+    // (Auftriebsüberschuss = aerodynamischer Widerstand).
+    var vmax = reserve > 0
+      ? Math.sqrt(2 * reserve * g / (Cw * rhoL * AB))
+      : 0;
+
+    rows.push({
+      alt: alt, p: p / 100, TL: TLk - 273.15, rhoL: rhoL,
+      THLeq: THLeq, tragf: tragf, reserve: reserve, vmax: vmax
+    });
   }
+
   return rows;
 }
 
+
+/* ---- Anzeige aktualisieren ---------------------------------------------- */
+
+/**
+ * Wird bei jeder Eingabeänderung aufgerufen. Aktualisiert die gesamte
+ * Ergebnisdarstellung: Statuszeile, Kennzahlen, Tabelle und Diagramm.
+ */
 function render(){
-  var inp=readInputs();
-  var rows=calc(inp);
-  var s=rows[0];
+  var inp  = readInputs();
+  var rows = calc(inp);
+  var s    = rows[0];   // erste Zeile = Werte am Startplatz
 
-  $('startAltLbl').textContent='Höhe '+nf(inp.startAlt)+' m NN · Volumen '+nf(inp.volume)+' m³ · Startgewicht '+nf(inp.weight)+' kg';
+  // Startgewicht-Summe (Grundgewicht + Passagiere)
+  $('weightSum').textContent = nf(inp.weight) + ' kg';
 
-  var st=$('status');
-  if(s.reserve>=0){
-    st.className='status ok';
-    st.innerHTML='<span class="ico">&#10003;</span><div>Ballon ist nicht überladen<small>Gewichtsreserve '+nf(s.reserve)+' kg bei max. Hüllentemperatur</small></div>';
-  }else{
-    st.className='status bad';
-    st.innerHTML='<span class="ico">!</span><div>Ballon ist überladen<small>'+nf(-s.reserve)+' kg fehlende Tragkraft bei '+nf(inp.maxHull)+' °C Hüllentemperatur</small></div>';
+  // Wenn beim Passagiere-Feld ein "+" verwendet wurde,
+  // zeigen wir das Zwischenergebnis als Hinweis unter dem Feld.
+  var pTxt = $('payload').value || '';
+  $('payloadHint').textContent = (pTxt.indexOf('+') >= 0)
+    ? '= ' + nf(inp.payload) + ' kg'
+    : '';
+
+  // Kopfzeile der Ergebniskarte
+  $('startAltLbl').textContent =
+    'Höhe '       + nf(inp.startAlt) + ' m NN · ' +
+    'Volumen '    + nf(inp.volume)   + ' m³ · ' +
+    'Startgewicht ' + nf(inp.weight) + ' kg (' +
+    nf(inp.baseWeight) + ' + ' + nf(inp.payload) + ')';
+
+  // Status: grün wenn Reserve ≥ 0, rot wenn überladen
+  var st = $('status');
+  if(s.reserve >= 0){
+    st.className = 'status ok';
+    st.innerHTML = '<span class="ico">&#10003;</span>' +
+      '<div>Ballon ist nicht überladen' +
+      '<small>Gewichtsreserve ' + nf(s.reserve) +
+      ' kg bei max. Hüllentemperatur</small></div>';
+  } else {
+    st.className = 'status bad';
+    st.innerHTML = '<span class="ico">!</span>' +
+      '<div>Ballon ist überladen' +
+      '<small>' + nf(-s.reserve) + ' kg fehlende Tragkraft bei ' +
+      nf(inp.maxHull) + ' °C Hüllentemperatur</small></div>';
   }
 
-  var cards=[
-    {k:'Tragfähigkeit',v:nf(s.tragf),u:'kg',c:'brand'},
-    {k:'Gewichtsreserve',v:(s.reserve>=0?'+':'')+nf(s.reserve),u:'kg',c:s.reserve>=0?'pos':'neg'},
-    {k:'Hüllentemp. ±0',v:s.THLeq!=null?nf(s.THLeq):'—',u:'°C',c:'brand'},
-    {k:'max. Steigen',v:nf(s.vmax,1),u:'m/s',c:'pos'}
+  // Vier zentrale Kennzahlen am Startplatz
+  var cards = [
+    { k:'Tragfähigkeit',    v: nf(s.tragf),                              u:'kg',  c:'brand' },
+    { k:'Gewichtsreserve',  v:(s.reserve>=0?'+':'') + nf(s.reserve),     u:'kg',  c: s.reserve>=0?'pos':'neg' },
+    { k:'Hüllentemp. ±0',   v: s.THLeq!=null ? nf(s.THLeq) : '—',        u:'°C',  c:'brand' },
+    { k:'max. Steigen',     v: nf(s.vmax, 1),                            u:'m/s', c:'pos' }
   ];
-  $('stats').innerHTML=cards.map(function(o){
-    return '<div class="stat"><div class="k">'+o.k+'</div><div class="v '+o.c+'">'+o.v+' <small>'+o.u+'</small></div></div>';
+  $('stats').innerHTML = cards.map(function(o){
+    return '<div class="stat"><div class="k">' + o.k + '</div>' +
+           '<div class="v ' + o.c + '">' + o.v +
+           ' <small>' + o.u + '</small></div></div>';
   }).join('');
 
-  $('tbl').getElementsByTagName('tbody')[0].innerHTML=rows.map(function(r,i){
-    return '<tr class="'+(i===0?'start':'')+'">'+
-      '<td>'+nf(r.alt)+'</td>'+
-      '<td>'+nf(r.p)+'</td>'+
-      '<td>'+nf(r.TL,1)+'</td>'+
-      '<td>'+nf(r.rhoL,3)+'</td>'+
-      '<td>'+(r.THLeq!=null?nf(r.THLeq):'—')+'</td>'+
-      '<td>'+nf(r.tragf)+'</td>'+
-      '<td class="'+(r.reserve>=0?'pos':'neg')+'">'+(r.reserve>=0?'+':'')+nf(r.reserve)+'</td>'+
-      '<td>'+(r.reserve>0?nf(r.vmax,1):'—')+'</td>'+
+  // Tabelle: eine Zeile pro Höhenstufe
+  $('tbl').getElementsByTagName('tbody')[0].innerHTML = rows.map(function(r, i){
+    return '<tr class="' + (i===0 ? 'start' : '') + '">' +
+      '<td>' + nf(r.alt)                  + '</td>' +
+      '<td>' + nf(r.p)                    + '</td>' +
+      '<td>' + nf(r.TL, 1)                + '</td>' +
+      '<td>' + nf(r.rhoL, 3)              + '</td>' +
+      '<td>' + (r.THLeq!=null ? nf(r.THLeq) : '—') + '</td>' +
+      '<td>' + nf(r.tragf)                + '</td>' +
+      '<td class="' + (r.reserve>=0 ? 'pos' : 'neg') + '">' +
+            (r.reserve>=0 ? '+' : '') + nf(r.reserve) + '</td>' +
+      '<td>' + (r.reserve>0 ? nf(r.vmax, 1) : '—')   + '</td>' +
     '</tr>';
   }).join('');
 
   drawChart(rows);
 }
 
-/* ---- Eigenes SVG-Diagramm, keine externe Bibliothek ---- */
+
+/* ---- Diagramm (selbst gezeichnetes SVG) --------------------------------- */
+
+/**
+ * Zeichnet ein Kombi-Diagramm direkt als SVG-String und schreibt es in
+ * #chart. Bewusst ohne externe Bibliothek wie Chart.js, damit die Datei
+ * offline funktioniert.
+ *
+ * Linke Y-Achse  (grün): Gewichtsreserve [kg] als Balken
+ * Rechte Y-Achse (blau): Hüllentemperatur ±0 [°C] als Linie mit Punkten
+ * X-Achse:               Höhe über NN [m]
+ */
 function drawChart(rows){
-  var host=$('chart');
+  var host = $('chart');
   try{
-    var SVGNS='http://www.w3.org/2000/svg';
-    var MONO="ui-monospace, Menlo, Consolas, monospace";
-    var SANS="system-ui, sans-serif";
-    var W=760,H=300,padL=56,padR=58,padT=30,padB=48;
-    var plotW=W-padL-padR, plotH=H-padT-padB, n=rows.length;
-    var band=plotW/n;
-    var cx=function(i){return padL+band*(i+0.5);};
+    var MONO = "ui-monospace, Menlo, Consolas, monospace";
+    var SANS = "system-ui, sans-serif";
 
-    var res=rows.map(function(r){return r.reserve;});
-    var rMin=Math.min.apply(null,[0].concat(res));
-    var rMax=Math.max.apply(null,[0].concat(res));
-    if(rMin===rMax){rMax=rMin+10;}
-    var rSpan=(rMax-rMin)||10; rMin-=rSpan*0.12; rMax+=rSpan*0.12;
+    // Innenmaße des Diagramms (das SVG ist über viewBox skalierbar)
+    var W = 760, H = 300;
+    var padL = 56, padR = 58, padT = 30, padB = 48;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var n = rows.length;
+    var band = plotW / n;
+    var cx = function(i){ return padL + band * (i + 0.5); };
 
-    var tv=rows.map(function(r){return r.THLeq;}).filter(function(v){return v!=null;});
-    var tMin=tv.length?Math.min.apply(null,tv):0;
-    var tMax=tv.length?Math.max.apply(null,tv):100;
-    if(tMin===tMax){tMax=tMin+10;}
-    var tSpan=(tMax-tMin)||10; tMin-=tSpan*0.18; tMax+=tSpan*0.18;
+    // ---- Bereich der linken Y-Achse (Gewichtsreserve) ----
+    var res = rows.map(function(r){ return r.reserve; });
+    var rMin = Math.min.apply(null, [0].concat(res));
+    var rMax = Math.max.apply(null, [0].concat(res));
+    if(rMin === rMax) rMax = rMin + 10;
+    var rSpan = (rMax - rMin) || 10;
+    rMin -= rSpan * 0.12;   // etwas Luft oben und unten
+    rMax += rSpan * 0.12;
 
-    var yR=function(v){return padT+plotH-(v-rMin)/(rMax-rMin)*plotH;};
-    var yT=function(v){return padT+plotH-(v-tMin)/(tMax-tMin)*plotH;};
+    // ---- Bereich der rechten Y-Achse (Hüllentemperatur) ----
+    var tv = rows.map(function(r){ return r.THLeq; })
+                 .filter(function(v){ return v != null; });
+    var tMin = tv.length ? Math.min.apply(null, tv) : 0;
+    var tMax = tv.length ? Math.max.apply(null, tv) : 100;
+    if(tMin === tMax) tMax = tMin + 10;
+    var tSpan = (tMax - tMin) || 10;
+    tMin -= tSpan * 0.18;
+    tMax += tSpan * 0.18;
 
-    function esc(s){return String(s);}
-    var svg='';
-    var steps=4,k,val,y;
+    // Umrechnung: Datenwert → Y-Pixelkoordinate
+    var yR = function(v){ return padT + plotH - (v - rMin) / (rMax - rMin) * plotH; };
+    var yT = function(v){ return padT + plotH - (v - tMin) / (tMax - tMin) * plotH; };
 
-    for(k=0;k<=steps;k++){
-      val=rMin+(rMax-rMin)*k/steps; y=yR(val);
-      svg+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(padL+plotW)+'" y2="'+y.toFixed(1)+'" stroke="#ece6d8" stroke-width="1"/>';
-      svg+='<text x="'+(padL-8)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" font-size="10" fill="#3f7d4f" font-family="'+MONO+'">'+esc(nf(Math.round(val)))+'</text>';
+    var svg = '';
+    var steps = 4, k, val, y;
+
+    // ---- Gitterlinien + Beschriftung der linken (grünen) Achse ----
+    for(k = 0; k <= steps; k++){
+      val = rMin + (rMax - rMin) * k / steps;
+      y = yR(val);
+      svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) +
+             '" x2="' + (padL + plotW) + '" y2="' + y.toFixed(1) +
+             '" stroke="#ece6d8" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 8) + '" y="' + (y + 3.5).toFixed(1) +
+             '" text-anchor="end" font-size="10" fill="#3f7d4f" font-family="' + MONO + '">' +
+             nf(Math.round(val)) + '</text>';
     }
-    for(k=0;k<=steps;k++){
-      val=tMin+(tMax-tMin)*k/steps; y=yT(val);
-      svg+='<text x="'+(padL+plotW+8)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="start" font-size="10" fill="#0a7da9" font-family="'+MONO+'">'+esc(nf(Math.round(val)))+'</text>';
+
+    // ---- Beschriftung der rechten (blauen) Achse ----
+    for(k = 0; k <= steps; k++){
+      val = tMin + (tMax - tMin) * k / steps;
+      y = yT(val);
+      svg += '<text x="' + (padL + plotW + 8) + '" y="' + (y + 3.5).toFixed(1) +
+             '" text-anchor="start" font-size="10" fill="#0a7da9" font-family="' + MONO + '">' +
+             nf(Math.round(val)) + '</text>';
     }
-    if(rMin<0 && rMax>0){
-      var y0=yR(0);
-      svg+='<line x1="'+padL+'" y1="'+y0.toFixed(1)+'" x2="'+(padL+plotW)+'" y2="'+y0.toFixed(1)+'" stroke="#cdb990" stroke-width="1.5"/>';
+
+    // ---- Null-Linie hervorheben, wenn sie im Bereich liegt ----
+    if(rMin < 0 && rMax > 0){
+      var y0 = yR(0);
+      svg += '<line x1="' + padL + '" y1="' + y0.toFixed(1) +
+             '" x2="' + (padL + plotW) + '" y2="' + y0.toFixed(1) +
+             '" stroke="#cdb990" stroke-width="1.5"/>';
     }
-    var bw=Math.min(36,band*0.58);
-    rows.forEach(function(r,i){
-      var x=cx(i)-bw/2, b0=yR(0), bv=yR(r.reserve);
-      var top=Math.min(b0,bv), hh=Math.max(Math.abs(bv-b0),0.8);
-      var col=r.reserve>=0?'#3f7d4f':'#bf3a2b';
-      svg+='<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="2.5" fill="'+col+'" opacity="0.86"/>';
+
+    // ---- Balken: Gewichtsreserve (grün positiv, rot negativ) ----
+    var bw = Math.min(36, band * 0.58);
+    rows.forEach(function(r, i){
+      var x   = cx(i) - bw / 2;
+      var b0  = yR(0);
+      var bv  = yR(r.reserve);
+      var top = Math.min(b0, bv);
+      var hh  = Math.max(Math.abs(bv - b0), 0.8);   // mind. 0,8 px Höhe
+      var col = r.reserve >= 0 ? '#3f7d4f' : '#bf3a2b';
+      svg += '<rect x="' + x.toFixed(1) + '" y="' + top.toFixed(1) +
+             '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) +
+             '" rx="2.5" fill="' + col + '" opacity="0.86"/>';
     });
-    var pts=[];
-    rows.forEach(function(r,i){ if(r.THLeq!=null) pts.push([cx(i),yT(r.THLeq)]); });
-    if(pts.length>1){
-      svg+='<polyline points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'" fill="none" stroke="#00a6e2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+
+    // ---- Linie: Hüllentemperatur bei ±0 Steigen ----
+    var pts = [];
+    rows.forEach(function(r, i){
+      if(r.THLeq != null) pts.push([cx(i), yT(r.THLeq)]);
+    });
+    if(pts.length > 1){
+      svg += '<polyline points="' +
+             pts.map(function(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') +
+             '" fill="none" stroke="#00a6e2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
     }
+    // Punkte an jeder Linienstelle für bessere Ablesbarkeit
     pts.forEach(function(p){
-      svg+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.3" fill="#00a6e2" stroke="#fff" stroke-width="1"/>';
+      svg += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) +
+             '" r="3.3" fill="#00a6e2" stroke="#fff" stroke-width="1"/>';
     });
-    var everyX=n>10?2:1;
-    rows.forEach(function(r,i){
-      if(i%everyX!==0 && i!==n-1) return;
-      svg+='<text x="'+cx(i).toFixed(1)+'" y="'+(padT+plotH+18)+'" text-anchor="middle" font-size="10" fill="#928c7e" font-family="'+MONO+'">'+esc(nf(r.alt))+'</text>';
-    });
-    svg+='<line x1="'+padL+'" y1="'+(padT+plotH)+'" x2="'+(padL+plotW)+'" y2="'+(padT+plotH)+'" stroke="#d8cfbb" stroke-width="1"/>';
-    svg+='<text x="'+padL+'" y="'+(padT-12)+'" font-size="10.5" fill="#3f7d4f" font-family="'+SANS+'" font-weight="600">Gewichtsreserve [kg]</text>';
-    svg+='<text x="'+(padL+plotW)+'" y="'+(padT-12)+'" text-anchor="end" font-size="10.5" fill="#0a7da9" font-family="'+SANS+'" font-weight="600">Hüllentemperatur [°C]</text>';
-    svg+='<text x="'+(padL+plotW/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#928c7e" font-family="'+SANS+'">Höhe über NN [m]</text>';
 
-    host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet">'+svg+'</svg>';
-  }catch(e){
-    host.innerHTML='<div style="color:#928c7e;font-size:.8rem;padding:12px 0">Das Diagramm konnte nicht gezeichnet werden — die Tabelle oben enthält alle Werte.</div>';
+    // ---- X-Achsen-Beschriftung (jeden Wert, bei vielen Stufen jeden 2.) ----
+    var everyX = n > 10 ? 2 : 1;
+    rows.forEach(function(r, i){
+      if(i % everyX !== 0 && i !== n - 1) return;
+      svg += '<text x="' + cx(i).toFixed(1) + '" y="' + (padT + plotH + 18) +
+             '" text-anchor="middle" font-size="10" fill="#928c7e" font-family="' + MONO + '">' +
+             nf(r.alt) + '</text>';
+    });
+
+    // ---- Achsen-Grundlinie und Titel ----
+    svg += '<line x1="' + padL + '" y1="' + (padT + plotH) +
+           '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) +
+           '" stroke="#d8cfbb" stroke-width="1"/>';
+    svg += '<text x="' + padL + '" y="' + (padT - 12) +
+           '" font-size="10.5" fill="#3f7d4f" font-family="' + SANS +
+           '" font-weight="600">Gewichtsreserve [kg]</text>';
+    svg += '<text x="' + (padL + plotW) + '" y="' + (padT - 12) +
+           '" text-anchor="end" font-size="10.5" fill="#0a7da9" font-family="' + SANS +
+           '" font-weight="600">Hüllentemperatur [°C]</text>';
+    svg += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 6) +
+           '" text-anchor="middle" font-size="10" fill="#928c7e" font-family="' + SANS +
+           '">Höhe über NN [m]</text>';
+
+    host.innerHTML =
+      '<svg viewBox="0 0 ' + W + ' ' + H +
+      '" width="100%" preserveAspectRatio="xMidYMid meet">' + svg + '</svg>';
+
+  } catch(e){
+    // Falls beim Zeichnen etwas schiefläuft, ist die Tabelle der Fallback.
+    host.innerHTML =
+      '<div style="color:#928c7e;font-size:.8rem;padding:12px 0">' +
+      'Das Diagramm konnte nicht gezeichnet werden — die Tabelle oben enthält alle Werte.' +
+      '</div>';
   }
 }
 
+
+/* ---- Initialisierung & Event-Bindings ----------------------------------- */
+
 (function init(){
-  $('volUnit').addEventListener('click',function(e){
-    var b=e.target.closest('button'); if(!b) return;
-    if(b.getAttribute('data-u')===volUnit) return;
-    var cur=parseFloat($('volume').value)||0;
-    if(b.getAttribute('data-u')==='ft3') $('volume').value=Math.round(cur/0.0283168);
-    else $('volume').value=Math.round(cur*0.0283168);
-    volUnit=b.getAttribute('data-u');
-    var btns=e.currentTarget.children;
-    for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on',btns[i]===b);
-    $('volUnitLbl').textContent=volUnit==='m3'?'m³':'ft³';
+
+  /**
+   * Stellt sicher, dass nach einer manuellen Eingabe des Hüllenvolumens
+   * der passende Preset-Button (3400 / 4000) markiert wird — oder
+   * "individuell", wenn der Wert nicht zu einem Standard passt.
+   */
+  function syncPresetButtons(){
+    var v = parseFloat($('volume').value) || 0;
+    var btns = $('volPreset').children;
+    var matched = false;
+    for(var i = 0; i < btns.length; i++){
+      var d = btns[i].getAttribute('data-v');
+      var on = (d !== 'custom' && parseFloat(d) === v);
+      btns[i].classList.toggle('on', on);
+      if(on) matched = true;
+    }
+    // Wenn kein Preset matched, ist es ein individueller Wert
+    if(!matched) btns[btns.length - 1].classList.add('on');
+  }
+
+  // Bekannte Volumen → zugehöriges Grundgewicht (Hülle, Korb, Brenner, Gas, Pilot)
+  var BASE_BY_VOL = { '3400': 500, '4000': 550 };
+
+  // Klick auf einen Volumen-Preset: Volumen + Grundgewicht setzen
+  $('volPreset').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    var d = b.getAttribute('data-v');
+    if(d !== 'custom'){
+      $('volume').value = d;
+      if(BASE_BY_VOL[d] != null) $('baseWeight').value = BASE_BY_VOL[d];
+    }
+    // Visuelle Markierung des aktiven Buttons
+    var btns = e.currentTarget.children;
+    for(var i = 0; i < btns.length; i++){
+      btns[i].classList.toggle('on', btns[i] === b);
+    }
+    // Bei "individuell" Cursor direkt ins Eingabefeld
+    if(d === 'custom') $('volume').focus();
     render();
   });
-  var ins=document.querySelectorAll('input[type=number]');
-  for(var i=0;i<ins.length;i++) ins[i].addEventListener('input',render);
+
+  // Bei JEDER Eingabe (Zahl- oder Textfeld) neu rechnen.
+  // Beim Volumenfeld zusätzlich die Preset-Buttons synchronisieren.
+  var ins = document.querySelectorAll('input[type=number], input[type=text]');
+  for(var i = 0; i < ins.length; i++){
+    ins[i].addEventListener('input', function(){
+      if(this.id === 'volume') syncPresetButtons();
+      render();
+    });
+  }
+
+  // Erstdarstellung beim Laden der Seite
   render();
 })();
 </script>
