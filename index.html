@@ -425,7 +425,7 @@
         <div class="tbl-scroll">
           <table id="tbl">
             <thead><tr>
-              <th>Höhe<span class="th-unit">m ü. Start</span></th>
+              <th>Höhe<span class="th-unit">m NN</span></th>
               <th>Luftdruck<span class="th-unit">hPa</span></th>
               <th>Luft-Temp.<span class="th-unit">°C</span></th>
               <th>Dichte Luft<span class="th-unit">kg/m³</span></th>
@@ -627,9 +627,17 @@ function calc(inp){
 
   var rows = [];
 
+  // Erster Eintrag = exakte Starthöhe.
+  // Danach gehen die Höhen auf saubere Vielfache der Schrittweite,
+  // beginnend mit dem ersten Vielfachen ECHT oberhalb der Starthöhe.
+  // Beispiel: Starthöhe 350 m, Schrittweite 500 m → 350, 500, 1000, 1500, …
+  var firstMultiple = Math.floor(inp.startAlt / inp.stepSize + 1) * inp.stepSize;
+
   for(var i = 0; i <= inp.steps; i++){
-    var dh  = i * inp.stepSize;                // Höhe über Startplatz [m]
-                                               // (gleichzeitig der in Tabelle/Diagramm angezeigte Wert)
+    var alt = (i === 0)
+      ? inp.startAlt
+      : firstMultiple + (i - 1) * inp.stepSize;
+    var dh  = alt - inp.startAlt;              // Höhe über Startplatz [m]
 
     // Druck und Lufttemperatur in dieser Höhe.
     // Bei Gradient = 0 oder negativer Temperatur fallen wir auf konstante Werte zurück.
@@ -662,7 +670,7 @@ function calc(inp){
       : 0;
 
     rows.push({
-      alt: dh, p: p / 100, TL: TLk - 273.15, rhoL: rhoL,
+      alt: alt, p: p / 100, TL: TLk - 273.15, rhoL: rhoL,
       THLeq: THLeq, tragf: tragf, reserve: reserve, vmax: vmax
     });
   }
@@ -879,7 +887,7 @@ function drawChart(rows){
            '" font-weight="600">Hüllentemperatur [°C]</text>';
     svg += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 6) +
            '" text-anchor="middle" font-size="10" fill="#928c7e" font-family="' + SANS +
-           '">Höhe über Start [m]</text>';
+           '">Höhe über NN [m]</text>';
 
     host.innerHTML =
       '<svg viewBox="0 0 ' + W + ' ' + H +
